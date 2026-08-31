@@ -1,0 +1,597 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Customer Shopping Analytics Dashboard</title>
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <style>
+      :root {
+        --ink: #18252b;
+        --muted: #6e7a7d;
+        --paper: #f4f1e9;
+        --panel: #fffdf8;
+        --line: #d8d5cb;
+        --teal: #087e8b;
+        --coral: #e76f51;
+        --yellow: #f4c95d;
+        --green: #4f8a68;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      body {
+        color: var(--ink);
+        background: var(--paper);
+        font-family: Georgia, "Times New Roman", serif;
+      }
+      .page {
+        max-width: 1400px;
+        margin: auto;
+        padding: 34px 28px 54px;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: end;
+        gap: 24px;
+        padding-bottom: 28px;
+        border-bottom: 2px solid var(--ink);
+        margin-bottom: 28px;
+      }
+      .eyebrow {
+        color: var(--coral);
+        font:
+          700 12px/1.2 Arial,
+          sans-serif;
+        letter-spacing: 1.8px;
+        text-transform: uppercase;
+      }
+      h1 {
+        margin: 8px 0 0;
+        font-size: clamp(34px, 5vw, 64px);
+        line-height: 0.95;
+        font-weight: 500;
+        letter-spacing: 0;
+      }
+      h2 {
+        margin: 0 0 20px;
+        font-size: 20px;
+        font-weight: 500;
+        color: var(--ink);
+      }
+      .lede {
+        max-width: 340px;
+        margin: 0;
+        color: var(--muted);
+        font:
+          15px/1.5 Arial,
+          sans-serif;
+      }
+      .kpis {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 12px;
+        margin-bottom: 28px;
+      }
+      .kpi {
+        padding: 20px;
+        background: var(--panel);
+        border-top: 4px solid var(--teal);
+        border: 1px solid var(--line);
+      }
+      .kpi:nth-child(2) {
+        border-top-color: var(--coral);
+      }
+      .kpi:nth-child(3) {
+        border-top-color: var(--yellow);
+      }
+      .kpi:nth-child(4) {
+        border-top-color: var(--green);
+      }
+      .kpi-label {
+        color: var(--muted);
+        font:
+          700 11px Arial,
+          sans-serif;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+      }
+      .kpi-value {
+        margin-top: 8px;
+        font-size: 32px;
+        font-weight: 600;
+      }
+      .charts-container {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 14px;
+        margin-bottom: 28px;
+      }
+      .charts-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+      }
+      .panel {
+        padding: 22px;
+        background: var(--panel);
+        border: 1px solid var(--line);
+      }
+      .panel h2 {
+        margin-bottom: 16px;
+      }
+      #revenueChart {
+        width: 100%;
+        height: 450px;
+      }
+      #subscriptionChart {
+        width: 100%;
+        height: 300px;
+      }
+      .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+        margin-bottom: 28px;
+      }
+      .stat-box {
+        padding: 18px 14px;
+        background: #eef4f1;
+        border: 1px solid var(--line);
+      }
+      .stat-box:nth-child(2) {
+        background: #fff0e9;
+      }
+      .stat-number {
+        display: block;
+        font-size: 28px;
+        font-weight: 500;
+        margin-bottom: 5px;
+      }
+      .stat-label {
+        color: var(--muted);
+        font:
+          12px Arial,
+          sans-serif;
+      }
+      .stats-inline {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      .stat-box-inline {
+        padding: 16px 12px;
+        background: #eef4f1;
+        border: 1px solid var(--line);
+        text-align: center;
+      }
+      .stat-box-inline:nth-child(2) {
+        background: #fff0e9;
+      }
+      .table-panel {
+        overflow-x: auto;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font:
+          13px Arial,
+          sans-serif;
+      }
+      th {
+        background: #f9f6ed;
+        padding: 12px 8px;
+        text-align: left;
+        border-bottom: 2px solid var(--line);
+        color: var(--muted);
+        font-size: 10px;
+        letter-spacing: 0.8px;
+        text-transform: uppercase;
+        font-weight: 600;
+      }
+      td {
+        padding: 12px 8px;
+        text-align: left;
+        border-bottom: 1px solid var(--line);
+      }
+      tbody tr:hover {
+        background: #fafaf8;
+      }
+      td:last-child,
+      th:last-child {
+        text-align: right;
+      }
+      .filters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+        margin-bottom: 20px;
+      }
+      label {
+        color: var(--muted);
+        font:
+          700 11px Arial,
+          sans-serif;
+        letter-spacing: 0.7px;
+        text-transform: uppercase;
+      }
+      select {
+        min-width: 145px;
+        padding: 10px 12px;
+        color: var(--ink);
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 3px;
+        font:
+          14px Arial,
+          sans-serif;
+      }
+      .status {
+        color: var(--muted);
+        font:
+          12px Arial,
+          sans-serif;
+        margin-left: auto;
+      }
+      .error {
+        color: var(--coral);
+        font:
+          14px Arial,
+          sans-serif;
+      }
+      @media (max-width: 900px) {
+        .charts-container {
+          grid-template-columns: 1fr;
+        }
+        .charts-row {
+          grid-template-columns: 1fr;
+        }
+        .stats-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+      @media (max-width: 760px) {
+        .page {
+          padding: 24px 16px 40px;
+        }
+        header {
+          display: block;
+        }
+        .lede {
+          margin-top: 18px;
+        }
+        .filters {
+          gap: 8px;
+        }
+        .status {
+          width: 100%;
+          margin-top: 4px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <header>
+        <div>
+          <div class="eyebrow">Customer Analytics Dashboard</div>
+          <h1>Shopping Behavior</h1>
+        </div>
+        <p class="lede">
+          Comprehensive view of customer purchases, revenue by category, and
+          subscription patterns.
+        </p>
+      </header>
+
+      <div class="filters">
+        <label for="category">Category</label>
+        <select id="category">
+          <option value="">All Categories</option>
+        </select>
+        <label for="gender">Gender</label>
+        <select id="gender">
+          <option value="">All Genders</option>
+        </select>
+        <label for="season">Season</label>
+        <select id="season">
+          <option value="">All Seasons</option>
+        </select>
+        <span class="status" id="status">Loading data...</span>
+      </div>
+
+      <section class="kpis">
+        <article class="kpi">
+          <div class="kpi-label">Total Revenue</div>
+          <div class="kpi-value" id="totalRevenue">$0</div>
+        </article>
+        <article class="kpi">
+          <div class="kpi-label">Total Customers</div>
+          <div class="kpi-value" id="totalCustomers">0</div>
+        </article>
+        <article class="kpi">
+          <div class="kpi-label">Avg Purchase</div>
+          <div class="kpi-value" id="avgPurchase">$0</div>
+        </article>
+        <article class="kpi">
+          <div class="kpi-label">Avg Rating</div>
+          <div class="kpi-value" id="avgRating">0.0</div>
+        </article>
+      </section>
+
+      <div class="charts-container">
+        <div class="panel">
+          <h2>Revenue by Category</h2>
+          <div id="revenueChart"></div>
+        </div>
+      </div>
+
+      <div class="charts-row">
+        <div class="panel">
+          <h2>Customer Type Distribution</h2>
+          <div id="subscriptionChart"></div>
+        </div>
+        <div class="panel">
+          <h2>Statistics</h2>
+          <div class="stats-inline">
+            <div class="stat-box-inline">
+              <span class="stat-number" id="subscriberCountInline">0</span>
+              <span class="stat-label">Regular Customers</span>
+            </div>
+            <div class="stat-box-inline">
+              <span class="stat-number" id="nonSubscriberCountInline">0</span>
+              <span class="stat-label">New Customers</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <article class="panel table-panel">
+        <h2>Customer Details</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Customer ID</th>
+              <th>Age Group</th>
+              <th>Gender</th>
+              <th>Item Purchased</th>
+              <th>Category</th>
+              <th>Purchase Amount</th>
+              <th>Location</th>
+              <th>Rating</th>
+              <th>Subscription</th>
+            </tr>
+          </thead>
+          <tbody id="customerTable"></tbody>
+        </table>
+      </article>
+    </main>
+
+    <script>
+      let allData = [];
+
+      // Parse CSV
+      function parseCSV(text) {
+        const lines = text.trim().split("\n");
+        const headers = lines[0].split(",").map((h) => h.trim());
+        return lines
+          .slice(1)
+          .filter((line) => line.trim())
+          .map((line) => {
+            const values = line.split(",").map((v) => v.trim());
+            return Object.fromEntries(headers.map((h, i) => [h, values[i]]));
+          });
+      }
+
+      // Format currency
+      const formatCurrency = (n) =>
+        "$" +
+        parseFloat(n).toLocaleString("en-US", {
+          minimumFractionDigits: 0,
+          maximumFractionDigits: 0,
+        });
+
+      // Get filtered data
+      function getFilteredData() {
+        return allData.filter((row) => {
+          const category = document.getElementById("category").value;
+          const gender = document.getElementById("gender").value;
+          const season = document.getElementById("season").value;
+
+          if (category && row.category !== category) return false;
+          if (gender && row.gender !== gender) return false;
+          if (season && row.season !== season) return false;
+          return true;
+        });
+      }
+
+      // Populate dropdowns
+      function populateFilters() {
+        const categories = [...new Set(allData.map((r) => r.category))].sort();
+        const genders = [...new Set(allData.map((r) => r.gender))].sort();
+        const seasons = [...new Set(allData.map((r) => r.season))].sort();
+
+        const categorySelect = document.getElementById("category");
+        categories.forEach((cat) => {
+          const option = document.createElement("option");
+          option.value = cat;
+          option.textContent = cat;
+          categorySelect.appendChild(option);
+        });
+
+        const genderSelect = document.getElementById("gender");
+        genders.forEach((gen) => {
+          const option = document.createElement("option");
+          option.value = gen;
+          option.textContent = gen;
+          genderSelect.appendChild(option);
+        });
+
+        const seasonSelect = document.getElementById("season");
+        seasons.forEach((sea) => {
+          const option = document.createElement("option");
+          option.value = sea;
+          option.textContent = sea;
+          seasonSelect.appendChild(option);
+        });
+
+        ["category", "gender", "season"].forEach((id) => {
+          document
+            .getElementById(id)
+            .addEventListener("change", updateDashboard);
+        });
+      }
+
+      // Update dashboard
+      function updateDashboard() {
+        const data = getFilteredData();
+
+        // KPIs
+        const totalRevenue = data.reduce(
+          (sum, r) => sum + parseFloat(r.purchase_amount),
+          0,
+        );
+        const avgPurchase = data.length > 0 ? totalRevenue / data.length : 0;
+        const ratings = data
+          .map((r) => parseFloat(r.review_rating))
+          .filter((v) => !isNaN(v));
+        const avgRating =
+          ratings.length > 0
+            ? (ratings.reduce((a, b) => a + b) / ratings.length).toFixed(2)
+            : 0;
+
+        document.getElementById("totalRevenue").textContent =
+          formatCurrency(totalRevenue);
+        document.getElementById("totalCustomers").textContent =
+          data.length.toLocaleString();
+        document.getElementById("avgPurchase").textContent =
+          formatCurrency(avgPurchase);
+        document.getElementById("avgRating").textContent = avgRating;
+
+        // Revenue by Category Chart
+        const categoryRevenue = {};
+        data.forEach((row) => {
+          categoryRevenue[row.category] =
+            (categoryRevenue[row.category] || 0) +
+            parseFloat(row.purchase_amount);
+        });
+
+        const categories = Object.keys(categoryRevenue).sort(
+          (a, b) => categoryRevenue[b] - categoryRevenue[a],
+        );
+        const revenues = categories.map((c) => categoryRevenue[c]);
+
+        const revenueTrace = {
+          y: categories,
+          x: revenues,
+          type: "bar",
+          orientation: "h",
+          marker: {
+            color: [
+              "#087e8b",
+              "#e76f51",
+              "#f4c95d",
+              "#4f8a68",
+              "#2b7a78",
+              "#c9184a",
+              "#ff8c42",
+              "#386641",
+            ],
+          },
+          textposition: "outside",
+          text: revenues.map((r) => formatCurrency(r)),
+        };
+
+        const revenueLayout = {
+          title: "",
+          xaxis: { title: "Revenue ($)" },
+          yaxis: { title: "" },
+          margin: { l: 120, r: 50, t: 30, b: 50 },
+          paper_bgcolor: "transparent",
+          plot_bgcolor: "transparent",
+          font: { family: "Arial, sans-serif", color: "#18252b" },
+        };
+
+        Plotly.newPlot("revenueChart", [revenueTrace], revenueLayout, {
+          responsive: true,
+        });
+
+        // Customer Type Distribution Chart
+        const subscribers = data.filter(
+          (r) => r.subscription_status === "Yes",
+        ).length;
+        const nonSubscribers = data.length - subscribers;
+
+        const subscriptionTrace = {
+          labels: ["Regular Customers", "New Customers"],
+          values: [subscribers, nonSubscribers],
+          type: "pie",
+          marker: { colors: ["#087e8b", "#e76f51"] },
+          textinfo: "label+value",
+          textposition: "inside",
+        };
+
+        const subscriptionLayout = {
+          title: "",
+          margin: { l: 50, r: 50, t: 30, b: 50 },
+          paper_bgcolor: "transparent",
+          plot_bgcolor: "transparent",
+          font: { family: "Arial, sans-serif", color: "#18252b" },
+        };
+
+        Plotly.newPlot(
+          "subscriptionChart",
+          [subscriptionTrace],
+          subscriptionLayout,
+          { responsive: true },
+        );
+
+        // Subscription stats
+        document.getElementById("subscriberCountInline").textContent =
+          subscribers.toLocaleString();
+        document.getElementById("nonSubscriberCountInline").textContent =
+          nonSubscribers.toLocaleString();
+
+        // Customer Table
+        const tableBody = document.getElementById("customerTable");
+        tableBody.innerHTML = data
+          .slice(0, 50)
+          .map(
+            (row) => `
+                <tr>
+                    <td>${row.customer_id}</td>
+                    <td>${row.age_group || "N/A"}</td>
+                    <td>${row.gender}</td>
+                    <td>${row.item_purchased}</td>
+                    <td>${row.category}</td>
+                    <td>${formatCurrency(row.purchase_amount)}</td>
+                    <td>${row.location}</td>
+                    <td>${parseFloat(row.review_rating).toFixed(2)}</td>
+                    <td>${row.subscription_status}</td>
+                </tr>
+            `,
+          )
+          .join("");
+
+        document.getElementById("status").textContent =
+          `${data.length.toLocaleString()} records shown`;
+      }
+
+      // Load CSV
+      fetch("cleaned_customer_shopping_behavior.csv")
+        .then((response) => response.text())
+        .then((text) => {
+          allData = parseCSV(text);
+          populateFilters();
+          updateDashboard();
+        })
+        .catch((error) => {
+          document.getElementById("status").innerHTML =
+            `<span class="error">Error: ${error.message}</span>`;
+        });
+    </script>
+  </body>
+</html>
